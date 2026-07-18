@@ -1,0 +1,58 @@
+name: feedback-testing
+
+x-service-environment: &service-environment
+  SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-staging}
+  DB_URL: ${DB_URL:?Set DB_URL in deploy/.env.testing}
+  DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in deploy/.env.testing}
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in deploy/.env.testing}
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in deploy/.env.testing}
+  JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?Set CORS_ALLOWED_ORIGINS in deploy/.env.testing}
+  TZ: ${TZ:-UTC}
+
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  networks:
+    - feedback-internal
+  environment: *service-environment
+
+services:
+  auth-tenant:
+    <<: *service-defaults
+    image: ${DOCKER_REGISTRY:?Set DOCKER_REGISTRY}/${IMAGE_NAMESPACE:-feedback}/auth-tenant:${IMAGE_TAG:?Set IMAGE_TAG}
+    build:
+      context: .
+      args:
+        SERVICE_MODULE: auth-tenant-service
+        SERVICE_JAR: auth-tenant-service-0.0.1-SNAPSHOT.jar
+        SERVICE_PORT: 8081
+    ports:
+      - "${AUTH_PORT:-8081}:8081"
+
+  feedback-survey:
+    <<: *service-defaults
+    image: ${DOCKER_REGISTRY:?Set DOCKER_REGISTRY}/${IMAGE_NAMESPACE:-feedback}/feedback-survey:${IMAGE_TAG:?Set IMAGE_TAG}
+    build:
+      context: .
+      args:
+        SERVICE_MODULE: feedback-platform-service
+        SERVICE_JAR: feedback-survey-service-0.0.1-SNAPSHOT.jar
+        SERVICE_PORT: 8082
+    ports:
+      - "${SURVEY_PORT:-8082}:8082"
+
+  analytics-ai:
+    <<: *service-defaults
+    image: ${DOCKER_REGISTRY:?Set DOCKER_REGISTRY}/${IMAGE_NAMESPACE:-feedback}/analytics-ai:${IMAGE_TAG:?Set IMAGE_TAG}
+    build:
+      context: .
+      args:
+        SERVICE_MODULE: analytics-ai-service
+        SERVICE_JAR: analytics-ai-service-0.0.1-SNAPSHOT.jar
+        SERVICE_PORT: 8083
+    ports:
+      - "${ANALYTICS_PORT:-8083}:8083"
+
+networks:
+  feedback-internal:
+    driver: bridge

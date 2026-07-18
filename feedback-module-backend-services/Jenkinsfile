@@ -1,0 +1,28 @@
+pipeline {
+  agent { label 'docker' }
+  options { timestamps(); disableConcurrentBuilds() }
+  parameters {
+    string(name: 'DOCKER_REGISTRY', defaultValue: 'registry.example.com', description: 'Docker registry or AWS ECR registry hostname')
+    string(name: 'DEPLOY_HOST', defaultValue: 'testing.example.com', description: 'AWS testing instance hostname')
+    string(name: 'DEPLOY_USER', defaultValue: 'ubuntu', description: 'SSH user on the testing instance')
+  }
+  environment { IMAGE_NAMESPACE = 'feedback'; IMAGE_TAG = "${BUILD_NUMBER}" }
+  stages {
+    stage('Verify') { steps { sh 'docker version; docker compose version; docker run --rm -v "$WORKSPACE":/workspace -w /workspace maven:3.9.9-eclipse-temurin-21 mvn --batch-mode --no-transfer-progress test' } }
+    stage('Build images') { steps { sh '''
+      for service in auth-tenant:auth-tenant-service:auth-tenant-service-0.0.1-SNAPSHOT.jar:8081 feedback-survey:feedback-platform-service:feedback-survey-service-0.0.1-SNAPSHOT.jar:8082 analytics-ai:analytics-ai-service:analytics-ai-service-0.0.1-SNAPSHOT.jar:8083; do
+        IFS=: read name module jar port <<EOF
+$service
+EOF
+        docker build --build-arg SERVICE_MODULE="$module" --build-arg SERVICE_JAR="$jar" --build-arg SERVICE_PORT="$port" -t "$DOCKER_REGISTRY/$IMAGE_NAMESPACE/$name:$IMAGE_TAG" .
+      done
+    ''' } }
+    stage('Push images') { steps { withCredentials([usernamePassword(credentialsId: 'docker-registry-credentials', usernameVariable: 'REGISTRY_USER', passwordVariable: 'REGISTRY_PASSWORD')]) { sh 'printf "%s" "$REGISTRY_PASSWORD" | docker login "$DOCKER_REGISTRY" --username "$REGISTRY_USER" --password-stdin; for image in auth-tenant feedback-survey analytics-ai; do docker push "$DOCKER_REGISTRY/$IMAGE_NAMESPACE/$image:$IMAGE_TAG"; done; docker logout "$DOCKER_REGISTRY"' } } }
+    stage('Deploy testing') { when { branch 'dev' } steps { withCredentials([file(credentialsId: 'feedback-testing-env', variable: 'DEPLOY_ENV')]) { sshagent(credentials: ['aws-testing-server-ssh']) { sh '''
+      ssh -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" 'mkdir -p /opt/feedback-platform'
+      scp compose.testing.yaml "$DEPLOY_USER@$DEPLOY_HOST:/opt/feedback-platform/compose.testing.yaml"
+      scp "$DEPLOY_ENV" "$DEPLOY_USER@$DEPLOY_HOST:/opt/feedback-platform/.env.testing"
+      ssh -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" "cd /opt/feedback-platform && export DOCKER_REGISTRY='$DOCKER_REGISTRY' IMAGE_NAMESPACE='$IMAGE_NAMESPACE' IMAGE_TAG='$IMAGE_TAG'; docker compose --env-file .env.testing -f compose.testing.yaml pull && docker compose --env-file .env.testing -f compose.testing.yaml up -d --remove-orphans"
+    ''' } } } }
+  }
+}

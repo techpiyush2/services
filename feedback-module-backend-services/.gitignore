@@ -1,0 +1,30 @@
+# Kiro workspace metadata
+.kiro/
+
+# Maven / Java build output
+target/
+*.class
+
+# Local environment secrets
+.env
+.env.*
+!.env.example
+!deploy/.env.testing.example
+
+# Logs
+*.log
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+
+run_all.bat
+seed_data.sql

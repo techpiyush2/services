@@ -1,0 +1,19 @@
+.git
+.kiro
+.vscode
+.idea
+**/target
+**/*.log
+.env
+.env.*
+! .env.example
+*.iml
+.classpath
+.project
+.settings
+.DS_Store
+Thumbs.db
+Jenkinsfile
+compose*.yaml
+deploy/
+docs/
