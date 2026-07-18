@@ -24,6 +24,15 @@ public class Project {
     @Column(name = "tenant_id", nullable = false)
     private Long tenantId;
 
+    @Column(length = 500)
+    private String description;
+
+    @Column(name = "owner_email", length = 160)
+    private String ownerEmail;
+
+    @Column(nullable = false, length = 20)
+    private String status = "ACTIVE";
+
     // Constructors
     public Project() {}
 
@@ -54,6 +63,12 @@ public class Project {
 
     public Long getTenantId() { return tenantId; }
     public void setTenantId(Long tenantId) { this.tenantId = tenantId; }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+    public String getOwnerEmail() { return ownerEmail; }
+    public void setOwnerEmail(String ownerEmail) { this.ownerEmail = ownerEmail; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
 
     // Builder
     public static ProjectBuilder builder() {

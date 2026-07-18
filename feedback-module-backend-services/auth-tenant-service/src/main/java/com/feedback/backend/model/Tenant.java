@@ -19,6 +19,10 @@ public class Tenant {
     private String secondaryColor;
     private String subscriptionPlan;
     private Double monthlyRevenue;
+    private String businessType;
+    private String businessSize;
+    private String onboardingGoals;
+    private boolean onboardingComplete;
 
     // Constructors
     public Tenant() {}
@@ -54,6 +58,14 @@ public class Tenant {
 
     public Double getMonthlyRevenue() { return monthlyRevenue; }
     public void setMonthlyRevenue(Double monthlyRevenue) { this.monthlyRevenue = monthlyRevenue; }
+    public String getBusinessType() { return businessType; }
+    public void setBusinessType(String businessType) { this.businessType = businessType; }
+    public String getBusinessSize() { return businessSize; }
+    public void setBusinessSize(String businessSize) { this.businessSize = businessSize; }
+    public String getOnboardingGoals() { return onboardingGoals; }
+    public void setOnboardingGoals(String onboardingGoals) { this.onboardingGoals = onboardingGoals; }
+    public boolean isOnboardingComplete() { return onboardingComplete; }
+    public void setOnboardingComplete(boolean onboardingComplete) { this.onboardingComplete = onboardingComplete; }
 
     // Builder
     public static TenantBuilder builder() {

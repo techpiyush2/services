@@ -4,6 +4,8 @@ import com.feedback.backend.service.AuthService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -50,6 +52,7 @@ public class AuthController {
         private String orgName;
 
         @NotBlank(message = "Domain is required")
+        @Pattern(regexp = "^(?!-)(?:[a-zA-Z0-9-]{1,63}\\.)+[a-zA-Z]{2,63}$", message = "Domain should be valid")
         private String domain;
 
         @NotBlank(message = "Name is required")
@@ -60,6 +63,8 @@ public class AuthController {
         private String email;
 
         @NotBlank(message = "Password is required")
+        @Size(min = 10, max = 72, message = "Password must contain 10 to 72 characters")
+        @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).+$", message = "Password must include uppercase, lowercase, and number")
         private String password;
 
         public RegisterRequest() {}

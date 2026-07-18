@@ -23,6 +23,12 @@ public class Question {
 
     private int sequence;
 
+    @Column(nullable = false)
+    private boolean required;
+
+    @Column(name = "settings_json", columnDefinition = "TEXT")
+    private String settingsJson;
+
     // Constructors
     public Question() {}
 
@@ -53,6 +59,10 @@ public class Question {
 
     public int getSequence() { return sequence; }
     public void setSequence(int sequence) { this.sequence = sequence; }
+    public boolean isRequired() { return required; }
+    public void setRequired(boolean required) { this.required = required; }
+    public String getSettingsJson() { return settingsJson; }
+    public void setSettingsJson(String settingsJson) { this.settingsJson = settingsJson; }
 
     // Builder
     public static QuestionBuilder builder() {

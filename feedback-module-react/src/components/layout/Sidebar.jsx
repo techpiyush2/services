@@ -74,7 +74,7 @@ export default function Sidebar({ collapsed, setCollapsed }) {
       title: 'ADMINISTRATION',
       items: [
         { to: '/customers?tab=users', icon: Users, label: 'User Management' },
-        { to: '/settings?tab=roles', icon: Shield, label: 'Roles & Permissions' }
+        { to: '/settings/roles', icon: Shield, label: 'Roles & Permissions', permission: 'ROLES:VIEW' }
       ]
     },
     {
@@ -88,7 +88,10 @@ export default function Sidebar({ collapsed, setCollapsed }) {
   ];
 
   // 2. Lumina (Client Admin) Flat Layout
+  const canSee = item => !item.permission || api.auth.can(item.permission)
+
   const clientNavItems = [
+    { to: '/accounts', icon: Building2, label: 'Customers', permission: 'CUSTOMERS:VIEW' },
     { to: '/projects', icon: LayoutGrid, label: 'Projects' },
     { to: '/templates', icon: FileText, label: 'Templates' },
     { to: '/surveys', icon: Activity, label: 'Active Surveys' },
@@ -235,7 +238,7 @@ export default function Sidebar({ collapsed, setCollapsed }) {
                   {section.title}
                 </span>
               )}
-              {section.items.map((item, itemIdx) => {
+              {section.items.filter(canSee).map((item, itemIdx) => {
                 const isActive = location.pathname + location.search === item.to || location.pathname === item.to.split('?')[0] || (item.to === '/projects' && location.pathname.startsWith('/projects'));
                 return (
                   <NavLink
@@ -278,7 +281,7 @@ export default function Sidebar({ collapsed, setCollapsed }) {
           ))
         ) : (
           // Client Admin: Flat Layout
-          clientNavItems.map((item, itemIdx) => {
+          clientNavItems.filter(canSee).map((item, itemIdx) => {
             const isActive = location.pathname === item.to.split('?')[0] || (item.to === '/projects' && location.pathname.startsWith('/projects'));
             return (
               <NavLink

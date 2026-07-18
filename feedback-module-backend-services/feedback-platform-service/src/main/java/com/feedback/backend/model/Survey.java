@@ -3,6 +3,7 @@ package com.feedback.backend.model;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.time.Instant;
 
 @Entity
 @Table(name = "surveys")
@@ -31,6 +32,20 @@ public class Survey {
 
     @Column(name = "project_id")
     private Long projectId;
+
+    @Column(name = "theme_id", length = 60)
+    private String themeId;
+
+    @Column(name = "anonymous", nullable = false)
+    private boolean anonymous;
+
+    @Column(name = "version_number", nullable = false)
+    private int versionNumber = 1;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt = Instant.now();
+
+    @PreUpdate void preUpdate() { updatedAt = Instant.now(); }
 
     // Constructors
     public Survey() {}
@@ -70,6 +85,13 @@ public class Survey {
 
     public Long getProjectId() { return projectId; }
     public void setProjectId(Long projectId) { this.projectId = projectId; }
+    public String getThemeId() { return themeId; }
+    public void setThemeId(String themeId) { this.themeId = themeId; }
+    public boolean isAnonymous() { return anonymous; }
+    public void setAnonymous(boolean anonymous) { this.anonymous = anonymous; }
+    public int getVersionNumber() { return versionNumber; }
+    public void setVersionNumber(int versionNumber) { this.versionNumber = versionNumber; }
+    public Instant getUpdatedAt() { return updatedAt; }
 
     // Builder
     public static SurveyBuilder builder() {

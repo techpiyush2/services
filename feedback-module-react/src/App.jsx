@@ -23,6 +23,9 @@ import SuperAdmin from './pages/SuperAdmin'
 import Library from './pages/Library'
 import Customers from './pages/Customers'
 import SubmitSurvey from './pages/SubmitSurvey'
+import ProtectedRoute from './components/auth/ProtectedRoute'
+import RoleManagement from './pages/RoleManagement'
+import CustomerAccounts from './pages/CustomerAccounts'
 
 export default function App() {
   return (
@@ -35,9 +38,14 @@ export default function App() {
           <Route path="/payment" element={<Payment />} />
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/submit/:id" element={<SubmitSurvey />} />
-          <Route element={<AppShell />}>
-            <Route path="/superadmin" element={<SuperAdmin />} />
-            <Route path="/customers" element={<Customers />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/onboarding" element={<Onboarding />} />
+            <Route element={<AppShell />}>
+              <Route element={<ProtectedRoute roles={['SUPER_ADMIN']} />}>
+                <Route path="/superadmin" element={<SuperAdmin />} />
+                <Route path="/customers" element={<Customers />} />
+              </Route>
+            <Route path="/accounts" element={<CustomerAccounts />} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/projects/:id" element={<ProjectDetail />} />
             <Route path="/templates" element={<Templates />} />
@@ -52,7 +60,11 @@ export default function App() {
             <Route path="/alerts" element={<Alerts />} />
             <Route path="/integrations" element={<Integrations />} />
             <Route path="/reports" element={<Reports />} />
-            <Route path="/settings" element={<Settings />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route element={<ProtectedRoute permission="ROLES:VIEW" />}>
+                <Route path="/settings/roles" element={<RoleManagement />} />
+              </Route>
+            </Route>
           </Route>
         </Routes>
       </BrowserRouter>

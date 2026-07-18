@@ -82,18 +82,12 @@ export default function ProjectDetail() {
   async function loadData() {
     setLoading(true)
     try {
-      // Load projects and filter for this one
-      const [projectsList, surveyList, feedbackInbox] = await Promise.all([
-        api.projects.getAll(),
+      const [foundProject, surveyList, feedbackInbox] = await Promise.all([
+        api.projects.getById(id),
         api.surveys.getAll(id),
         api.feedback.getInbox('all')
       ])
 
-      const foundProject = projectsList.find(p => p.id.toString() === id.toString())
-      if (!foundProject) {
-        navigate('/projects')
-        return
-      }
       setProject(foundProject)
       setProjName(foundProject.name)
       setSelectedIcon(foundProject.icon || 'check')
@@ -194,8 +188,8 @@ export default function ProjectDetail() {
     setIsSaving(true)
     try {
       const type = projType === 'Other' ? customType : projType
-      // Simulate success and update local state
-      setProject(prev => ({ ...prev, name: projName, type, icon: selectedIcon }))
+      const updated = await api.projects.update(id, { name: projName.trim(), type: type.trim(), icon: selectedIcon, description: project?.description || '', ownerEmail: project?.ownerEmail || user?.email || '' })
+      setProject(updated)
       toast.success('Project settings updated successfully!')
     } catch (err) {
       console.error('Failed to update project settings:', err)

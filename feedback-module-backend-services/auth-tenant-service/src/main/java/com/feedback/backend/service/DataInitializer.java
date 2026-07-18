@@ -3,10 +3,12 @@ package com.feedback.backend.service;
 import com.feedback.backend.model.*;
 import com.feedback.backend.repository.*;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 @Component
+@ConditionalOnProperty(name = "app.demo-data.enabled", havingValue = "true")
 public class DataInitializer implements CommandLineRunner {
 
     private final TenantRepository tenantRepository;

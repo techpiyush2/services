@@ -2,6 +2,8 @@ package com.feedback.backend.service;
 
 import com.feedback.backend.model.Question;
 import com.feedback.backend.model.Survey;
+import com.feedback.backend.controller.dto.SurveyRequest;
+import com.feedback.backend.repository.ProjectRepository;
 import com.feedback.backend.repository.QuestionRepository;
 import com.feedback.backend.repository.SurveyRepository;
 import com.feedback.backend.security.TenantContext;
@@ -16,10 +18,12 @@ public class SurveyService {
 
     private final SurveyRepository surveyRepository;
     private final QuestionRepository questionRepository;
+    private final ProjectRepository projectRepository;
 
-    public SurveyService(SurveyRepository surveyRepository, QuestionRepository questionRepository) {
+    public SurveyService(SurveyRepository surveyRepository, QuestionRepository questionRepository, ProjectRepository projectRepository) {
         this.surveyRepository = surveyRepository;
         this.questionRepository = questionRepository;
+        this.projectRepository = projectRepository;
     }
 
     public List<Survey> getTenantSurveys() {
@@ -37,6 +41,32 @@ public class SurveyService {
         return surveyRepository.findById(id)
                 .filter(s -> s.getTenantId().equals(tenantId));
     }
+
+    @Transactional
+    public Survey createSurvey(SurveyRequest request) {
+        Long tenantId = requiredTenant();
+        requireProject(request.projectId(), tenantId);
+        if (surveyRepository.existsByTenantIdAndProjectIdAndTitleIgnoreCase(tenantId, request.projectId(), request.title().trim())) throw new IllegalArgumentException("A survey with this title already exists in the project");
+        Survey survey = new Survey();
+        applySurvey(survey, request);
+        survey.setTenantId(tenantId);
+        survey.setQuestions(request.questions().stream().map(this::toQuestion).toList());
+        return createSurvey(survey);
+    }
+
+    @Transactional
+    public Survey updateSurvey(Long id, SurveyRequest request) {
+        Long tenantId = requiredTenant(); requireProject(request.projectId(), tenantId);
+        Survey survey = surveyRepository.findByIdAndTenantId(id, tenantId).orElseThrow(() -> new IllegalArgumentException("Survey not found or access denied"));
+        applySurvey(survey, request); survey.setVersionNumber(survey.getVersionNumber() + 1);
+        Survey payload = new Survey(); applySurvey(payload, request); payload.setQuestions(request.questions().stream().map(this::toQuestion).toList());
+        return updateSurvey(id, payload);
+    }
+
+    private void applySurvey(Survey survey, SurveyRequest r) { survey.setTitle(r.title().trim()); survey.setDescription(r.description()); survey.setStatus(r.status()); survey.setType(r.type()); survey.setProjectId(r.projectId()); survey.setThemeId(r.themeId()); survey.setAnonymous(r.anonymous()); }
+    private Question toQuestion(SurveyRequest.QuestionRequest r) { Question q=new Question(); q.setText(r.text().trim()); q.setType(r.type()); q.setOptionsJson(r.optionsJson()); q.setSettingsJson(r.settingsJson()); q.setRequired(r.required()); return q; }
+    private Long requiredTenant(){Long id=TenantContext.getCurrentTenant();if(id==null)throw new IllegalStateException("No active tenant");return id;}
+    private void requireProject(Long projectId,Long tenantId){projectRepository.findByIdAndTenantId(projectId,tenantId).orElseThrow(()->new IllegalArgumentException("Project not found"));}
 
     @Transactional
     public Survey createSurvey(Survey survey) {

@@ -7,6 +7,7 @@ import {
 import InputGroup from '../components/common/InputGroup'
 import SelectDropdown from '../components/common/SelectDropdown'
 import { useToast } from '../components/common/NotificationProvider'
+import { api } from '../lib/api'
 
 const GOALS = [
   { id: 'service', title: 'Improve Service Quality', desc: 'Identify bottlenecks in customer service delivery.', icon: Award, color: '#3B82F6', bg: '#EFF6FF' },
@@ -80,8 +81,21 @@ export default function Onboarding() {
     setStep(prev => Math.max(prev - 1, 1))
   }
 
-  const completeOnboarding = () => {
-    navigate('/dashboard')
+  const completeOnboarding = async () => {
+    try {
+      await api.tenant.completeOnboarding({
+        name: form.name.trim(), mobile: form.mobile.trim(), department: form.department,
+        businessName: form.businessName.trim(), businessType: form.businessType,
+        businessSize: form.businessSize, hasMultipleLocations: form.hasMultipleLocations,
+        goals: selectedGoals
+      })
+      const user = api.auth.getCurrentUser()
+      localStorage.setItem('feedback.user', JSON.stringify({ ...user, tenantName: form.businessName, onboardingComplete: true }))
+      toast.success('Workspace configured successfully.')
+      navigate('/dashboard')
+    } catch (error) {
+      toast.error(error.message || 'Unable to save workspace settings.')
+    }
   }
 
   return (

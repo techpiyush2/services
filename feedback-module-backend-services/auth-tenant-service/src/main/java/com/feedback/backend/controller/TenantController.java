@@ -6,6 +6,7 @@ import com.feedback.backend.security.TenantContext;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -16,6 +17,28 @@ public class TenantController {
 
     public TenantController(TenantRepository tenantRepository) {
         this.tenantRepository = tenantRepository;
+    }
+
+    @PutMapping("/onboarding")
+    public ResponseEntity<?> completeOnboarding(@RequestBody Map<String, Object> request) {
+        Long tenantId = TenantContext.getCurrentTenant();
+        if (tenantId == null || tenantId == 0L) {
+            return ResponseEntity.badRequest().body(Map.of("error", "A client tenant is required"));
+        }
+        String businessName = String.valueOf(request.getOrDefault("businessName", "")).trim();
+        if (businessName.length() < 2 || businessName.length() > 120) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Business name must contain 2 to 120 characters"));
+        }
+        Tenant tenant = tenantRepository.findById(tenantId)
+                .orElseThrow(() -> new IllegalArgumentException("Tenant not found"));
+        tenant.setName(businessName);
+        tenant.setBusinessType(String.valueOf(request.getOrDefault("businessType", "")));
+        tenant.setBusinessSize(String.valueOf(request.getOrDefault("businessSize", "")));
+        Object goals = request.get("goals");
+        tenant.setOnboardingGoals(goals instanceof List<?> list ? String.join(",", list.stream().map(String::valueOf).toList()) : "");
+        tenant.setOnboardingComplete(true);
+        tenantRepository.save(tenant);
+        return ResponseEntity.ok(Map.of("message", "Workspace configured", "tenantId", tenant.getId(), "tenantName", tenant.getName()));
     }
 
     @PostMapping("/upgrade")

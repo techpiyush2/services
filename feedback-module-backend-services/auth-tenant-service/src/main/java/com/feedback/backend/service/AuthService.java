@@ -18,16 +18,19 @@ public class AuthService {
     private final TenantRepository tenantRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
+    private final UserRoleRepository userRoleRepository;
 
     public AuthService(
             UserRepository userRepository,
             TenantRepository tenantRepository,
             PasswordEncoder passwordEncoder,
-            JwtTokenProvider tokenProvider) {
+            JwtTokenProvider tokenProvider,
+            UserRoleRepository userRoleRepository) {
         this.userRepository = userRepository;
         this.tenantRepository = tenantRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenProvider = tokenProvider;
+        this.userRoleRepository = userRoleRepository;
     }
 
     @Transactional
@@ -53,7 +56,7 @@ public class AuthService {
                 .name(name)
                 .email(email)
                 .password(passwordEncoder.encode(password))
-                .role("Admin")
+                .role("ADMIN")
                 .tenantId(tenant.getId())
                 .build();
         user = userRepository.save(user);
@@ -98,6 +101,8 @@ public class AuthService {
         response.put("tenantName", tenant.getName());
         response.put("tenantDomain", tenant.getDomain());
         response.put("tenantPlan", tenant.getSubscriptionPlan() != null ? tenant.getSubscriptionPlan() : "Free");
+        response.put("userId", user.getId());
+        response.put("permissions", userRoleRepository.findEffectivePermissionCodes(user.getId()));
         
         return response;
     }

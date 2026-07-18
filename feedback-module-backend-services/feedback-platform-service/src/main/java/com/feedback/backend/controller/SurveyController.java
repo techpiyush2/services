@@ -2,6 +2,8 @@ package com.feedback.backend.controller;
 
 import com.feedback.backend.model.Survey;
 import com.feedback.backend.service.SurveyService;
+import com.feedback.backend.controller.dto.SurveyRequest;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,12 +36,12 @@ public class SurveyController {
     }
 
     @PostMapping
-    public ResponseEntity<Survey> createSurvey(@RequestBody Survey survey) {
+    public ResponseEntity<Survey> createSurvey(@Valid @RequestBody SurveyRequest survey) {
         return ResponseEntity.ok(surveyService.createSurvey(survey));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Survey> updateSurvey(@PathVariable Long id, @RequestBody Survey survey) {
+    public ResponseEntity<Survey> updateSurvey(@PathVariable Long id, @Valid @RequestBody SurveyRequest survey) {
         return ResponseEntity.ok(surveyService.updateSurvey(id, survey));
     }
 

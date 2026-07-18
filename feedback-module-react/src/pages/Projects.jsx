@@ -28,6 +28,7 @@ export default function Projects() {
   const confirm = useConfirm()
   const [projects, setProjects] = useState([])
   const [loading, setLoading] = useState(true)
+  const [statusFilter, setStatusFilter] = useState('ACTIVE')
 
   // Modal states
   const [showModal, setShowModal] = useState(false)
@@ -43,10 +44,11 @@ export default function Projects() {
   async function fetchProjects() {
     setLoading(true)
     try {
-      const data = await api.projects.getAll()
+      const data = await api.projects.getAll(statusFilter)
       setProjects(data)
     } catch (e) {
       console.error('Error fetching projects:', e)
+      toast.error(e.message || 'Unable to load projects')
     } finally {
       setLoading(false)
     }
@@ -62,7 +64,7 @@ export default function Projects() {
       const initials = user.name.split(' ').map(n => n[0]).join('').toUpperCase()
       setUserInitials(initials)
     }
-  }, [])
+  }, [statusFilter])
 
   const handleCreate = async (e) => {
     e.preventDefault()
@@ -83,10 +85,11 @@ export default function Projects() {
       setCustomType('')
       setSelectedIcon('check')
       setShowModal(false)
-      // Refresh list
-      fetchProjects()
+      await fetchProjects()
+      toast.success('Project created successfully')
     } catch (e) {
       console.error('Failed to create project:', e)
+      toast.error(e.message || 'Failed to create project')
     }
   }
 
@@ -144,6 +147,10 @@ export default function Projects() {
               Gathering feedback is just the beginning. Create a project to start building surveys, collecting responses, and uncovering actionable insights.
             </p>
 
+            <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+              <div style={{ display:'flex', padding:3, background:'#F1F5F9', borderRadius:9 }}>
+                {['ACTIVE','ARCHIVED'].map(status => <button key={status} onClick={() => setStatusFilter(status)} style={{ padding:'7px 12px', borderRadius:7, background:statusFilter===status?'white':'transparent', boxShadow:statusFilter===status?'var(--shadow-xs)':'none', color:statusFilter===status?'#155DFC':'#64748B', fontSize:11, fontWeight:700 }}>{status==='ACTIVE'?'Active':'Archived'}</button>)}
+              </div>
             <button
               onClick={() => setShowModal(true)}
               className="btn btn-primary btn-lg"
@@ -170,6 +177,7 @@ export default function Projects() {
             >
               <Plus size={16} /> Create New Project
             </button>
+            </div>
           </div>
 
           {/* Grid list of projects */}
